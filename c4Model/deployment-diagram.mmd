@@ -1,0 +1,63 @@
+C4Deployment
+    title Deployment diagram for evcc
+
+    Person(homeowner, "Homeowner", "Uses the browser interface to monitor and control charging.")
+
+    Deployment_Node(clientDevice, "Homeowner device", "Laptop, tablet, or phone") {
+        Container(browser, "Web Browser", "Modern browser", "Runs the Vue application served by the evcc instance.")
+    }
+
+    Deployment_Node(linuxHost, "Linux host deployment", "Debian or compatible Linux system") {
+        Deployment_Node(systemd, "systemd", "evcc.service") {
+            Container(evccLinux, "evcc", "Go binary from Linux package", "Runs the HTTP API, embedded web UI, device integrations, and charging control loop.")
+        }
+        ContainerDb(linuxDb, "evcc database", "SQLite at /var/lib/evcc/evcc.db", "Persistent settings, sessions, and application data.")
+    }
+
+    Deployment_Node(dockerHost, "Docker deployment", "Linux host with Docker Engine") {
+        Deployment_Node(dockerRuntime, "Docker container", "evcc/evcc image") {
+            Container(evccDocker, "evcc", "Go binary in Alpine-based image", "Serves the UI and API on port 7070 by default; image also exposes protocol-specific ports.")
+        }
+        ContainerDb(dockerDb, "SQLite database file", "SQLite", "Database path is configurable. Persistent storage must be mounted/configured by the operator; the Dockerfile does not declare a volume.")
+    }
+
+    Deployment_Node(gokrazyHost, "Gokrazy appliance deployment", "Gokrazy device") {
+        Container(evccGokrazy, "evcc", "Go package", "Runs as a Gokrazy package with the HTTP listener configured on port 80.")
+        ContainerDb(gokrazyDb, "evcc database", "SQLite at /perm/evcc.db", "Persistent application data on the Gokrazy permanent partition.")
+        Container(tailscale, "Tailscale client", "tailscaled and tailscale", "Optional remote access and administration configured by the Gokrazy template.")
+    }
+
+    Deployment_Node(flyDeployment, "Hosted demo deployment", "Fly.io") {
+        Deployment_Node(flyEdge, "Fly.io edge", "HTTP and TLS proxy") {
+            Container(flyProxy, "HTTPS ingress", "Fly.io service", "Redirects HTTP to HTTPS and forwards requests to the demo app.")
+        }
+        Container(evccDemo, "evcc demo", "evcc/evcc:latest container", "Runs with --demo on internal port 7070. The demo process restarts every 12 hours to refresh demo data.")
+    }
+
+    System_Ext(homeDevices, "Home energy equipment", "Chargers, meters, batteries, vehicles, and home automation devices on the site network.")
+    System_Ext(cloudServices, "External services", "Optional vehicle, tariff, forecast, optimizer, and notification APIs.")
+    System_Ext(mqttBroker, "MQTT broker", "Optional home-network broker.")
+    System_Ext(tailscaleControl, "Tailscale control plane", "Coordinates the configured tailnet.")
+
+    Rel(homeowner, browser, "Uses")
+    Rel(browser, evccLinux, "Uses UI, REST API, and WebSocket", "HTTP(S), JSON, WebSocket")
+    Rel(browser, evccDocker, "Uses UI, REST API, and WebSocket", "HTTP(S), JSON, WebSocket")
+    Rel(browser, evccGokrazy, "Uses UI, REST API, and WebSocket", "HTTP(S), JSON, WebSocket")
+    Rel(browser, flyProxy, "Uses hosted demo", "HTTPS")
+    Rel(flyProxy, evccDemo, "Forwards to app", "HTTP, port 7070")
+
+    Rel(evccLinux, linuxDb, "Reads and writes", "SQLite")
+    Rel(evccDocker, dockerDb, "Reads and writes", "SQLite")
+    Rel(evccGokrazy, gokrazyDb, "Reads and writes", "SQLite")
+
+    Rel(evccLinux, homeDevices, "Reads measurements and controls devices", "LAN protocols")
+    Rel(evccDocker, homeDevices, "Reads measurements and controls devices", "LAN protocols; host networking is operator-configured")
+    Rel(evccGokrazy, homeDevices, "Reads measurements and controls devices", "LAN protocols")
+
+    Rel(evccLinux, cloudServices, "Connects to configured providers", "HTTPS")
+    Rel(evccDocker, cloudServices, "Connects to configured providers", "HTTPS")
+    Rel(evccGokrazy, cloudServices, "Connects to configured providers", "HTTPS")
+    Rel(evccLinux, mqttBroker, "Publishes state and receives commands", "MQTT")
+    Rel(evccDocker, mqttBroker, "Publishes state and receives commands", "MQTT")
+    Rel(evccGokrazy, mqttBroker, "Publishes state and receives commands", "MQTT")
+    Rel(tailscale, tailscaleControl, "Joins configured tailnet", "Tailscale")

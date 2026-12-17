@@ -1,0 +1,101 @@
+C4Component
+    title Component diagram for evcc
+
+    Person(homeowner, "Homeowner", "Monitors and controls energy usage and EV charging.")
+
+    Container_Boundary(webContainer, "Web Application") {
+        Component(vueApp, "Vue Application", "Vue 3 / TypeScript", "Provides views and configuration dialogs.")
+        Component(stateStore, "Reactive State Store", "TypeScript", "Receives WebSocket updates and maintains browser state.")
+        Component(apiClient, "API Client", "Axios", "Calls REST endpoints and manages authentication.")
+    }
+
+    Container_Boundary(serverContainer, "HTTP and WebSocket API") {
+        Component(router, "HTTP Router", "gorilla/mux", "Routes static assets, REST endpoints, public callbacks, and WebSocket connections.")
+        Component(auth, "Authentication Middleware", "JWT / API key", "Protects configuration, system, and database operations.")
+        Component(restHandlers, "REST Handlers", "Go", "Handles site, loadpoint, configuration, session, tariff, and system requests.")
+        Component(socketHub, "Socket Hub", "Go / WebSocket", "Publishes state snapshots and incremental state updates.")
+    }
+
+    Container_Boundary(controlContainer, "Home Energy Control Engine") {
+        Component(siteOrchestrator, "Site Orchestrator", "Go", "Runs the control loop and calculates household power balance.")
+        Component(loadpointController, "Loadpoint Controller", "Go", "Determines and applies charge mode, current, phase, limits, and timers.")
+        Component(coordinator, "Vehicle Coordinator", "Go", "Assigns vehicles to loadpoints and manages vehicle identification.")
+        Component(prioritizer, "Prioritizer", "Go", "Allocates available power across loadpoints.")
+        Component(planner, "Charge Planner", "Go", "Calculates time and tariff-based charging plans.")
+        Component(optimizer, "Optimizer Coordinator", "Go", "Models batteries and loadpoints and applies optimizer suggestions.")
+        Component(tariffManager, "Tariff Manager", "Go", "Loads grid, feed-in, CO2, solar, and forecast rates.")
+        Component(sessionManager, "Session Manager", "Go", "Tracks charging sessions and accumulated energy.")
+        Component(metricsManager, "Metrics Manager", "Go", "Aggregates measurements, forecasts, and time-series events.")
+        Component(messenger, "Messenger", "Go", "Creates notifications for state changes and system events.")
+    }
+
+    Container_Boundary(integrationContainer, "Device and External Integrations") {
+        Component(deviceRegistry, "Device Registry", "Go factory registry", "Resolves configured chargers, meters, vehicles, and tariffs.")
+        Component(pluginAdapters, "Protocol Adapters", "Go plugins", "Integrates HTTP, Modbus, MQTT, SunSpec, JavaScript, WebSocket, and shell devices.")
+        Component(mqttBridge, "MQTT Bridge", "Go MQTT client", "Publishes state and subscribes to control topics.")
+        Component(providerAuth, "Provider Authentication", "OAuth / device code / challenge", "Manages third-party login and token lifecycle.")
+    }
+
+    Container_Boundary(storageContainer, "Persistence") {
+        ComponentDb(gormDatabase, "SQLite Database", "GORM / SQLite", "Stores sessions, settings, configuration, and authentication state.")
+        Component(settingsStore, "Settings Repository", "Go", "Reads and writes runtime settings and provider tokens.")
+        Component(sessionStore, "Session Repository", "Go / GORM", "Reads and writes charging sessions and metrics.")
+    }
+
+    System_Ext(chargers, "Chargers and Smart Devices")
+    System_Ext(meters, "Meters and Batteries")
+    System_Ext(vehicles, "Vehicle Services")
+    System_Ext(tariffs, "Tariff and Forecast Providers")
+    System_Ext(mqttBroker, "MQTT Broker")
+    System_Ext(optimizerService, "evcc Optimizer Service")
+    System_Ext(notificationServices, "Notification Services")
+    System_Ext(influx, "InfluxDB")
+
+    Rel(homeowner, vueApp, "Uses")
+    Rel(vueApp, stateStore, "Updates and reads")
+    Rel(vueApp, apiClient, "Uses")
+    Rel(apiClient, router, "Calls", "HTTP / JSON")
+    Rel(apiClient, socketHub, "Receives updates", "WebSocket")
+
+    Rel(router, auth, "Applies")
+    Rel(router, restHandlers, "Routes requests")
+    Rel(restHandlers, socketHub, "Publishes state changes")
+    Rel(socketHub, stateStore, "Sends welcome snapshot and updates")
+
+    Rel(restHandlers, siteOrchestrator, "Changes configuration and reads state")
+    Rel(restHandlers, loadpointController, "Changes charge mode and limits")
+    Rel(restHandlers, sessionManager, "Reads session data")
+    Rel(restHandlers, tariffManager, "Reads tariff configuration")
+
+    Rel(siteOrchestrator, loadpointController, "Runs update cycle")
+    Rel(siteOrchestrator, prioritizer, "Requests power allocation")
+    Rel(siteOrchestrator, coordinator, "Resolves vehicle assignments")
+    Rel(siteOrchestrator, tariffManager, "Gets prices and forecasts")
+    Rel(siteOrchestrator, optimizer, "Submits energy model and applies suggestions")
+    Rel(loadpointController, planner, "Requests scheduled charging")
+    Rel(loadpointController, sessionManager, "Reports charge events")
+    Rel(loadpointController, coordinator, "Requests vehicle identification")
+
+    Rel(siteOrchestrator, deviceRegistry, "Reads meters and battery state")
+    Rel(loadpointController, deviceRegistry, "Reads and controls charger and vehicle state")
+    Rel(tariffManager, deviceRegistry, "Gets tariff and forecast data")
+    Rel(deviceRegistry, pluginAdapters, "Creates and invokes configured integrations")
+
+    Rel(deviceRegistry, chargers, "Controls and monitors")
+    Rel(deviceRegistry, meters, "Reads power and battery state")
+    Rel(deviceRegistry, vehicles, "Reads and controls vehicle state")
+    Rel(deviceRegistry, tariffs, "Requests rates and forecasts")
+    Rel(deviceRegistry, providerAuth, "Uses provider credentials")
+    Rel(providerAuth, vehicles, "Authenticates")
+
+    Rel(siteOrchestrator, mqttBridge, "Publishes state and sends control updates")
+    Rel(mqttBridge, mqttBroker, "Publishes and subscribes", "MQTT")
+    Rel(optimizer, optimizerService, "Posts optimization request")
+    Rel(optimizerService, optimizer, "Returns suggestions")
+    Rel(messenger, notificationServices, "Sends notifications")
+    Rel(metricsManager, influx, "Writes metrics")
+
+    Rel(restHandlers, settingsStore, "Reads and writes configuration")
+    Rel(sessionManager, sessionStore, "Reads and writes sessions")
+    Rel(settingsStore, gormDatabase, "Uses")
+    Rel(sessionStore, gormDatabase, "Uses")

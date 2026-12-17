@@ -1,0 +1,37 @@
+C4Context
+    title System Context diagram for evcc
+
+    Person(homeowner, "Homeowner", "Monitors energy usage and configures charging modes, limits, plans, and schedules.")
+
+    System(evcc, "evcc", "Local EV charge controller and home energy management system. Coordinates PV, battery, grid, meters, chargers, vehicles, tariffs, and charging plans.")
+
+    System_Ext(chargers, "EV Chargers and Smart Devices", "Wallboxes and smart switches controlled through HTTP, Modbus, MQTT, OCPP, EEBus, or local APIs.")
+
+    System_Ext(meters, "Energy Meters and Storage Systems", "Grid, PV, battery, and auxiliary meters providing power and energy measurements.")
+
+    System_Ext(vehicles, "Vehicle Cloud and Local APIs", "Manufacturer and third-party services providing SoC, range, charging state, and remote control.")
+
+    System_Ext(tariffs, "Tariff and Forecast Providers", "Dynamic energy prices, CO2 intensity, solar forecasts, temperature forecasts, and grid conditions.")
+
+    System_Ext(homeAutomation, "Home Automation Systems", "MQTT brokers and systems such as Home Assistant and openHAB.")
+
+    System_Ext(optimizer, "evcc Optimizer Service", "Optional sponsor-gated service that computes cost-optimized charging and battery schedules.")
+
+    System_Ext(notifications, "Notification Services", "Messaging providers such as Telegram and Pushover.")
+
+    System_Ext(telemetry, "InfluxDB and Grafana", "Optional time-series storage and visualization of energy and charging metrics.")
+
+    Rel(homeowner, evcc, "Uses via web UI and REST API")
+    Rel(evcc, homeowner, "Displays status and notifications")
+
+    BiRel(evcc, chargers, "Reads charge state and meter data; enables charging and sets current or phase")
+    BiRel(evcc, meters, "Reads power, energy, voltage, and battery state")
+    BiRel(evcc, vehicles, "Reads battery state and charging status; optionally starts or stops charging")
+    Rel(evcc, tariffs, "Requests prices, forecasts, and grid conditions")
+    Rel(tariffs, evcc, "Provides time-series or forecast data")
+    BiRel(evcc, homeAutomation, "Publishes state and receives control commands through MQTT and integrations")
+    Rel(evcc, optimizer, "Submits modeled energy requests")
+    Rel(optimizer, evcc, "Returns charging and battery suggestions")
+    Rel(evcc, notifications, "Sends charging and system notifications")
+    Rel(evcc, telemetry, "Writes metrics and charging sessions")
+    Rel(homeAutomation, evcc, "Controls devices through REST or MQTT APIs")

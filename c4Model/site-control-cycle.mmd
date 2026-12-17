@@ -1,0 +1,43 @@
+sequenceDiagram
+    autonumber
+    participant Timer as Control Loop
+    participant Site as Site.update
+    participant Tariffs as Tariff Manager
+    participant LPs as Active Loadpoints
+    participant Circuit as Circuit and HEMS Limits
+    participant Meters as Site Meters
+    participant Optimizer as Optimizer Suggestions
+    participant LP as Selected Loadpoint
+    participant Charger as Charger
+    participant State as State Publishers
+
+    loop Each configured control interval
+        Timer->>Site: Start update cycle
+        Site->>Tariffs: Read planner and feed-in rates
+        Tariffs-->>Site: Return rates or unavailable result
+        Site->>LPs: Refresh charge power and currents
+        LPs-->>Site: Return total charge power
+        Site->>Circuit: Update circuits and apply HEMS limits
+        Site->>Meters: Collect grid, PV, battery, and auxiliary readings
+        Meters-->>Site: Return site measurements
+
+        alt Meter update succeeds
+            Site->>Optimizer: Reapply cached suggestion for current slot
+            Optimizer-->>Site: Update actionable suggestions
+            Site->>Site: Calculate site power balance and battery mode
+            opt Loadpoint update was requested
+                Site->>LP: Update with power balance and tariff rates
+                LP->>Charger: Read status and synchronize settings
+                Charger-->>LP: Return charger state
+                LP->>LP: Identify vehicle and evaluate limits and charge mode
+                LP->>Charger: Set charging current or disable charging
+                Charger-->>LP: Return command result
+                LP-->>Site: Publish updated loadpoint state
+            end
+        else Meter update failed
+            Site->>Site: Log failure and skip power update
+        end
+
+        Site->>Optimizer: Publish suggestions from updated state
+        Site->>State: Publish state changes, stats, and history slot
+    end

@@ -1,0 +1,29 @@
+sequenceDiagram
+    autonumber
+    participant Domain as Site or Loadpoint
+    participant Values as valueChan
+    participant Tee as util.Tee
+    participant Cache as Param Cache
+    participant Hub as WebSocket Hub
+    participant Browser as Vue Application
+    participant Store as Reactive Store
+
+    Domain->>Values: Publish util.Param key and value
+    Values->>Tee: Forward state change
+    par Cache subscriber
+        Tee->>Cache: Update cached value
+    and WebSocket subscriber
+        Tee->>Hub: Broadcast incremental update
+    end
+
+    opt Browser connects or reconnects
+        Browser->>Hub: Open WebSocket
+        Hub->>Cache: Read current snapshot
+        Cache-->>Hub: Return cached state
+        Hub-->>Browser: Send welcome snapshot
+    end
+
+    Hub-->>Browser: Send incremental JSON update
+    Browser->>Store: Apply update by dot-separated key
+    Store-->>Browser: Reactive state change
+    Browser-->>Browser: Re-render dependent UI

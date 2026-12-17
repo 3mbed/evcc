@@ -1,0 +1,60 @@
+C4Container
+    title Container diagram for evcc
+
+    Person(homeowner, "Homeowner", "Monitors and controls energy usage and EV charging.")
+
+    System_Boundary(evccBoundary, "evcc") {
+        Container(webApp, "Web Application", "Vue 3 / TypeScript", "Provides the browser UI for configuration, live status, charging plans, and system controls.")
+
+        Container(goApp, "evcc Application", "Go executable", "Starts the application, loads configuration, wires integrations, and runs the control loop.")
+
+        Container(apiServer, "HTTP and WebSocket API", "Go / gorilla/mux", "Serves the REST API and Vue assets, handles authentication, and pushes live state over WebSocket.")
+
+        Container(controlEngine, "Home Energy Control Engine", "Go", "Coordinates meters, tariffs, loadpoints, chargers, vehicles, planners, circuits, and charging optimization.")
+
+        Container(loadpoints, "Loadpoint Controllers", "Go", "Controls each EV charger or heater and applies charge modes, limits, plans, and measured surplus.")
+
+        Container(deviceRegistry, "Device Integrations", "Go plugins and templates", "Provides charger, meter, vehicle, tariff, and plugin implementations for many protocols and vendors.")
+
+        Container(mqttIntegration, "MQTT Integration", "Go MQTT client", "Publishes state and subscribes to control topics.")
+
+        ContainerDb(database, "Configuration and State Database", "SQLite", "Stores configuration, settings, sessions, authentication data, and metrics.")
+    }
+
+    System_Ext(chargers, "Chargers and Smart Devices", "Wallboxes, heat pumps, and smart switches")
+    System_Ext(meters, "Meters and Batteries", "Grid, PV, auxiliary, and battery systems")
+    System_Ext(vehicles, "Vehicle Services", "Vehicle cloud APIs and local vehicle services")
+    System_Ext(tariffs, "Tariff and Forecast Services", "Dynamic prices, CO2 data, weather and solar forecasts")
+    System_Ext(mqttBroker, "MQTT Broker", "External broker for home automation")
+    System_Ext(homeAutomation, "Home Automation", "Home Assistant, openHAB, and other systems")
+    System_Ext(optimizer, "evcc Optimizer", "Charging and battery optimization service")
+    System_Ext(notifications, "Notification Services", "Telegram, Pushover, and messaging providers")
+    System_Ext(influx, "InfluxDB", "Optional time-series database")
+    System_Ext(grafana, "Grafana", "Optional metrics visualization")
+
+    Rel(homeowner, webApp, "Uses")
+    Rel(webApp, apiServer, "Calls REST endpoints and receives live updates", "HTTPS / HTTP, JSON, WebSocket")
+    Rel(goApp, apiServer, "Creates and configures")
+    Rel(goApp, controlEngine, "Creates and starts")
+    Rel(goApp, database, "Reads and writes configuration and state", "SQLite")
+
+    Rel(apiServer, controlEngine, "Reads state and sends configuration and control changes")
+    Rel(controlEngine, loadpoints, "Updates power balance and delegates loadpoint control")
+    Rel(loadpoints, controlEngine, "Reports charger, vehicle, and charging state")
+
+    Rel(controlEngine, deviceRegistry, "Reads meters and sends charger, vehicle, battery, and tariff requests")
+    Rel(deviceRegistry, controlEngine, "Returns measured values and device state")
+    Rel(controlEngine, mqttIntegration, "Publishes state and receives control events")
+    Rel(mqttIntegration, mqttBroker, "Publishes and subscribes", "MQTT")
+
+    Rel(deviceRegistry, chargers, "Controls and monitors", "HTTP, Modbus, MQTT, OCPP, EEBus")
+    Rel(deviceRegistry, meters, "Reads measurements and battery state", "HTTP, Modbus, MQTT, SunSpec")
+    Rel(deviceRegistry, vehicles, "Reads and controls vehicle state", "HTTPS / local APIs")
+    Rel(deviceRegistry, tariffs, "Requests prices and forecasts", "HTTPS / provider APIs")
+
+    Rel(controlEngine, optimizer, "Sends modeled energy requests")
+    Rel(optimizer, controlEngine, "Returns charging and battery suggestions")
+    Rel(controlEngine, notifications, "Sends status and charging events")
+    Rel(controlEngine, influx, "Writes metrics and charging data")
+    Rel(influx, grafana, "Provides metrics")
+    Rel(mqttBroker, homeAutomation, "Forwards state and commands")

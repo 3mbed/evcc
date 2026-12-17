@@ -1,0 +1,42 @@
+flowchart TD
+    A([Site update]) --> B[Read effective min and max current]
+    B --> C[Check always-charge and battery support]
+    C --> D[Adjust site power for battery boost]
+    D --> E{Phase switching supported and ready?}
+    E -- Yes --> F[Choose phase scaling]
+    E -- No --> G[Keep current phases]
+    F --> H[Select enable phases]
+    G --> H
+    H --> I[Compute available current from measured site power]
+    I --> J{Target current at least minimum?}
+    J -- Yes --> K[Clear welcome-charge hold]
+    K --> L{Charger disabled and not always-charge?}
+    L -- Yes --> X[Evaluate PV enable threshold]
+    L -- No --> AA[Reset enable and disable timers]
+
+    J -- No --> M{Always-charge or battery support?}
+    M -- Yes --> N{Can start on selected phases?}
+    N -- Yes --> O[Return minimum current]
+    N -- No --> P[Return zero current]
+    M -- No --> Q{Charger enabled?}
+    Q -- Yes --> R[Project site power and evaluate disable threshold]
+    R --> S{Threshold exceeded and no climate keep-alive?}
+    S -- No --> T[Reset disable timer]
+    T --> U[Return minimum current]
+    S -- Yes --> V[Start or continue disable timer]
+    V --> W{Disable delay elapsed?}
+    W -- No --> Y[Keep minimum current]
+    W -- Yes --> Z[Reset timer and return zero current]
+    Q -- No --> X
+
+    X --> AB{Surplus meets enable threshold?}
+    AB -- No --> AC[Reset enable timer and return zero current]
+    AB -- Yes --> AD[Start or continue enable timer]
+    AD --> AE{Enable delay elapsed and phase switch succeeds?}
+    AE -- No --> AF[Keep charger disabled and return zero current]
+    AE -- Yes --> AG[Reset timer and return minimum current]
+
+    AA --> AH{Enable phases need switching?}
+    AH -- Yes --> AI[Switch phases and return minimum current]
+    AH -- No --> AJ[Cap target current at maximum]
+    AJ --> AK([Return target current])
